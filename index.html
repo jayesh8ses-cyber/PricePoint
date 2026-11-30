@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PricePoint — DecadeTech (2016–2026) Stock EDA & Linear Regression Forecaster</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <div class="brand-mark">P</div>
+        <div>
+          <h1 class="brand-title">PricePoint</h1>
+          <p class="brand-sub">DecadeTech (2016–2026) Tech Stocks EDA &amp; Return-Normalized Linear Regression</p>
+        </div>
+      </div>
+      <div class="top-meta">
+        <span class="pill pill-dark">1,440 Records · 12 Tech Stocks</span>
+        <span class="pill pill-green">Test R² = 0.9878 · MAE = $10.84</span>
+      </div>
+    </div>
+    <nav class="tab-bar container" aria-label="Primary sections">
+      <button class="tab-btn active" data-tab="predictor">Live Price Predictor</button>
+      <button class="tab-btn" data-tab="forecasts">Nov 2026 Forecasts &amp; Model Eval</button>
+      <button class="tab-btn" data-tab="eda">10-Year EDA Explorer</button>
+      <button class="tab-btn" data-tab="docs">Architecture &amp; Downloads</button>
+    </nav>
+  </header>
+
+  <main class="container main-wrap">
+    <!-- TAB 1: LIVE PREDICTOR -->
+    <section id="tab-predictor" class="tab-panel active">
+      <div class="section-head">
+        <div>
+          <h2>Interactive Scenario Predictor <code>predict_next_month_stock_price()</code></h2>
+          <p>Runs the exact trained Scikit-Learn <strong>Return-Normalized Linear Regression</strong> pipeline client-side (StandardScaler + OneHotEncoder + OLS weights) with zero server required.</p>
+        </div>
+        <div class="preset-bar">
+          <label for="presetSelect">Load Oct 2026 Snapshot:</label>
+          <select id="presetSelect"></select>
+          <button id="btnExampleScenario" class="btn btn-secondary" type="button">Notebook Test Scenario ($250)</button>
+        </div>
+      </div>
+
+      <div class="predictor-grid">
+        <!-- Input Form -->
+        <form id="predictorForm" class="card form-card" onsubmit="return false;">
+          <div class="card-header">
+            <h3>Stock Fundamentals, Technicals &amp; Macro Inputs</h3>
+            <span class="badge-muted">16 Inputs → 15 Engineered Model Features</span>
+          </div>
+
+          <div class="input-section-label">Price &amp; Moving Averages (USD)</div>
+          <div class="fields-3">
+            <label>Close Price ($)
+              <input type="number" step="0.01" min="0.01" id="in_close" required />
+            </label>
+            <label>3-Month SMA ($)
+              <input type="number" step="0.01" min="0.01" id="in_sma3" required />
+            </label>
+            <label>12-Month SMA ($)
+              <input type="number" step="0.01" min="0.01" id="in_sma12" required />
+            </label>
+          </div>
+
+          <div class="input-section-label">Momentum, Risk &amp; Valuation</div>
+          <div class="fields-3">
+            <label>Current Month Return (%)
+              <input type="number" step="0.01" id="in_ret" required />
+            </label>
+            <label>RSI-14 Index
+              <input type="number" step="0.1" min="0" max="100" id="in_rsi" required />
+            </label>
+            <label>30-Day Volatility (%)
+              <input type="number" step="0.1" min="0" id="in_vol" required />
+            </label>
+            <label>P/E Ratio
+              <input type="number" step="0.1" min="0" id="in_pe" required />
+            </label>
+            <label>Annual Revenue Growth (%)
+              <input type="number" step="0.1" id="in_rev" required />
+            </label>
+            <label>Operating Margin (%)
+              <input type="number" step="0.1" id="in_opm" required />
+            </label>
+          </div>
+
+          <div class="input-section-label">Payouts, R&amp;D &amp; Macro Environment</div>
+          <div class="fields-4">
+            <label>R&amp;D % of Rev
+              <input type="number" step="0.1" min="0" id="in_rd" required />
+            </label>
+            <label>Div Yield (%)
+              <input type="number" step="0.01" min="0" id="in_div" required />
+            </label>
+            <label>1Y Beta
+              <input type="number" step="0.01" id="in_beta" required />
+            </label>
+            <label>US Fed Rate (%)
+              <input type="number" step="0.01" min="0" id="in_fed" required />
+            </label>
+          </div>
+
+          <div class="input-section-label">Categorical Regime &amp; Event Context</div>
+          <div class="fields-3">
+            <label>Technology Sub-Sector
+              <select id="in_sector"></select>
+            </label>
+            <label>Market Cycle Era
+              <select id="in_era"></select>
+            </label>
+            <label>Event Catalyst
+              <select id="in_catalyst"></select>
+            </label>
+          </div>
+        </form>
+
+        <!-- Output Panel -->
+        <div class="output-col">
+          <div class="card result-hero">
+            <div class="hero-top">
+              <div>
+                <span class="eyebrow">Predicted Next-Month Close (USD)</span>
+                <div id="out_price" class="hero-price">$251.60</div>
+              </div>
+              <div class="hero-ret-wrap">
+                <span class="eyebrow">Predicted Monthly Return</span>
+                <div id="out_ret" class="hero-ret positive">+0.64%</div>
+              </div>
+            </div>
+            <div class="derived-grid">
+              <div class="derived-box">
+                <span class="d-label">Close vs. 3M SMA</span>
+                <strong id="out_vs_sma3">+3.31%</strong>
+              </div>
+              <div class="derived-box">
+                <span class="d-label">Close vs. 12M SMA</span>
+                <strong id="out_vs_sma12">+13.64%</strong>
+              </div>
+              <div class="derived-box">
+                <span class="d-label">12M Trend Risk Filter</span>
+                <strong id="out_risk_flag" class="risk-ok">Above 12M SMA</strong>
+              </div>
+            </div>
+            <p class="risk-note">
+              EDA Proof: Closing below the 12-month moving average occurred in <strong>30.46%</strong> of negative-return months vs. <strong>8.72%</strong> of positive/flat months (&gt;3.5&times; drawdown separation).
+            </p>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Model Weight Attribution (Percentage-Point Contribution)</h3>
+              <span class="badge-muted">Model Intercept + Top Active Drivers</span>
+            </div>
+            <canvas id="canvasAttribution" height="290"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FORECASTS & MODEL EVAL -->
+    <section id="tab-forecasts" class="tab-panel">
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <span class="k-title">Best Test R²</span>
+          <strong class="k-val text-green">0.9878</strong>
+          <span class="k-sub">288 out-of-time months (Oct 2024–Sep 2026)</span>
+        </div>
+        <div class="kpi-box">
+          <span class="k-title">Test MAE</span>
+          <strong class="k-val text-navy">$10.84</strong>
+          <span class="k-sub">-12.0% lower error vs Persistence ($12.32)</span>
+        </div>
+        <div class="kpi-box">
+          <span class="k-title">Test RMSE</span>
+          <strong class="k-val text-teal">$17.18</strong>
+          <span class="k-sub">-8.9% lower RMSE vs Persistence ($18.86)</span>
+        </div>
+        <div class="kpi-box">
+          <span class="k-title">Median Residual Error</span>
+          <strong class="k-val">-$0.52</strong>
+          <span class="k-sub">Mean: -$1.28 · Std Dev: $17.13 USD</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>November 2026 Return Forecasts (%) Across All 12 Stocks</h3>
+            <span class="badge-muted">Generated from Unseen 2026-10-31 Close</span>
+          </div>
+          <canvas id="canvasNovForecast" height="290"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Out-of-Time Benchmark &amp; Live Target Table</h3>
+            <span class="badge-muted">Click any ticker row to inspect in Predictor</span>
+          </div>
+          <div class="table-wrap mini-bench">
+            <table id="tblBenchmarks">
+              <thead>
+                <tr><th>Evaluated Model</th><th>Test R²</th><th>Test MAE</th><th>Test RMSE</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="table-wrap scroll-table" style="max-height: 280px;">
+            <table id="tblNovForecasts">
+              <thead>
+                <tr><th>Ticker</th><th>Company</th><th>Oct 2026</th><th>Pred Nov 2026</th><th>Pred %</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top: 1.25rem;">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Out-of-Time Test Trajectory (Oct 2024 – Sep 2026)</h3>
+            <div class="inline-controls">
+              <label for="trajTickerSelect">Stock:</label>
+              <select id="trajTickerSelect"></select>
+            </div>
+          </div>
+          <canvas id="canvasTrajectory" height="280"></canvas>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Top 12 Standardized Feature Coefficients (Model 2)</h3>
+            <span class="badge-muted">Conditional % Return Shift per 1 SD / Category</span>
+          </div>
+          <canvas id="canvasCoefficients" height="280"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 10-YEAR EDA EXPLORER -->
+    <section id="tab-eda" class="tab-panel">
+      <div class="two-col">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>10-Year Compounded Growth of $100 (Nov 2016 – Oct 2026)</h3>
+            <div class="inline-controls">
+              <label><input type="checkbox" id="chkWealthLog" checked /> Log Scale</label>
+            </div>
+          </div>
+          <canvas id="canvasWealth" height="290"></canvas>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>US Fed Interest Rate (%) vs. Avg Tech P/E Ratio</h3>
+            <span class="badge-muted">2021 Peak P/E 29.08 · 2022 Reset 20.10 · AI ~26.28</span>
+          </div>
+          <canvas id="canvasMacro" height="290"></canvas>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top: 1.25rem;">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Monthly Return Calendar Seasonality (Jan – Dec)</h3>
+            <span class="badge-muted">April Peak (+4.08%) · March Trough (-1.09%)</span>
+          </div>
+          <canvas id="canvasSeasonality" height="250"></canvas>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Event Catalyst Average Monthly Return Spread (%)</h3>
+            <span class="badge-muted">Earnings Beat +15.20% vs. COVID Crash -20.81%</span>
+          </div>
+          <canvas id="canvasCatalysts" height="250"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 1.25rem;">
+        <div class="card-header wrap-header">
+          <div>
+            <h3>Interactive Dataset Browser (1,440 Monthly Records)</h3>
+            <span class="badge-muted" id="explorerCountLabel">Showing filtered rows from plain-English DecadeTech dataset</span>
+          </div>
+          <div class="filter-bar">
+            <select id="filterTicker"><option value="ALL">All 12 Tickers</option></select>
+            <select id="filterSector"><option value="ALL">All 5 Sub-Sectors</option></select>
+            <select id="filterEra"><option value="ALL">All 5 Cycle Eras</option></select>
+          </div>
+        </div>
+        <div class="table-wrap scroll-table" style="max-height: 360px;">
+          <table id="tblExplorer">
+            <thead>
+              <tr>
+                <th>Date</th><th>Ticker</th><th>Sub-Sector</th><th>Cycle Era</th>
+                <th>Catalyst</th><th>Close ($)</th><th>Return %</th><th>12M SMA ($)</th>
+                <th>P/E</th><th>RSI-14</th><th>30d Vol %</th><th>Fed %</th><th>Next Month ($)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ARCHITECTURE & DOCS -->
+    <section id="tab-docs" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3>End-to-End PricePoint Pipeline Architecture</h3>
+          <span class="badge-muted">Leakage-Free Dual-Stage Capstone Design</span>
+        </div>
+        <div class="pipeline-steps">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h4>Plain-English Audit</h4>
+            <p>Standardized all 38 columns &amp; categorical codes across 1,440 rows (0 duplicates, only 12 future nulls on 2026-10-31).</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h4>23+ Visual EDA Studies</h4>
+            <p>10 univariate, 13 bivariate, multivariate correlation, 10-yr $100 wealth curves &amp; 3.5&times; 12M-SMA drawdown filter discovery.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h4>Chronological Split</h4>
+            <p>Strict temporal ordering: Train (Nov 2016–Sep 2024: 1,140), Test (Oct 2024–Sep 2026: 288), Live Future (Oct 2026: 12).</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">04</span>
+            <h4>Return-Normalized LR</h4>
+            <p>Fits <code>StandardScaler</code> + <code>OneHotEncoder</code> strictly on train, predicts % return via <code>price_vs_sma3_pct</code> &amp; <code>price_vs_sma12_pct</code>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top: 1.25rem;">
+        <div class="card">
+          <div class="card-header">
+            <h3>Project Deliverables &amp; Downloads</h3>
+            <span class="badge-muted">Included directly in repository root</span>
+          </div>
+          <div class="doc-links">
+            <a class="doc-item" href="PricePoint.ipynb" download>
+              <strong>PricePoint.ipynb</strong>
+              <span>Complete Jupyter Notebook (166 cells, Pre-ML EDA + Linear Regression + API)</span>
+            </a>
+            <a class="doc-item" href="PricePoint_Report.pdf" target="_blank" rel="noopener">
+              <strong>PricePoint_Report.pdf</strong>
+              <span>Full Post-ML Technical Project Report (PDF Edition)</span>
+            </a>
+            <a class="doc-item" href="PricePoint_Capstone_Presentation.pdf" target="_blank" rel="noopener">
+              <strong>PricePoint_Capstone_Presentation.pdf</strong>
+              <span>23-Slide Edunet Capstone Presentation Deck</span>
+            </a>
+            <a class="doc-item" href="decadetech_stocks_1440_pandas.csv" download>
+              <strong>decadetech_stocks_1440_pandas.csv</strong>
+              <span>Standardized Plain-English Dataset (1,440 rows &times; 38 columns)</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Capstone Credits &amp; Academic Details</h3>
+            <span class="badge-muted">Edunet Foundation Capstone</span>
+          </div>
+          <ul class="credit-list">
+            <li><span>Project Name</span><strong>PricePoint</strong></li>
+            <li><span>Team Lead</span><strong>JayeshKumar Bharat Agrawal</strong></li>
+            <li><span>Team Member</span><strong>Shah Suraj</strong></li>
+            <li><span>Mentor</span><strong>Jayesh Yadav</strong></li>
+            <li><span>Institution</span><strong>Dr. S. &amp; S. S. Ghandhy Government Engineering College</strong></li>
+            <li><span>Dataset Horizon</span><strong>November 2016 – October 2026 (10 Years)</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>PricePoint</strong> — Built by JayeshKumar Bharat Agrawal (Team Lead) &amp; Shah Suraj · Mentor: Jayesh Yadav</span>
+      <span>Dr. S. &amp; S. S. Ghandhy Government Engineering College</span>
+    </div>
+  </footer>
+
+  <script src="app_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
